@@ -1,0 +1,13 @@
+client/node_modules/
+client/.next/
+
+server/node_modules/
+server/dist/
+server/build/
+
+.env
+.env.local
+server/uploads/
+.env
+client/.env
+server/.env

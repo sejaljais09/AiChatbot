@@ -1,0 +1,51 @@
+import { Worker } from 'bullmq';
+import { OpenAIEmbeddings } from "@langchain/openai";
+import { QdrantVectorStore } from "@langchain/qdrant";
+import { Document } from "@langchain/core/documents";
+import { PDFLoader } from "@langchain/community/document_loaders/fs/pdf";
+import { CharacterTextSplitter } from "@langchain/textsplitters";
+import { VectorStore } from '@langchain/core/vectorstores';
+import { QdrantClient } from "@qdrant/js-client-rest";
+
+
+
+const worker = new Worker('file-upload-queue', async job => {
+  
+    console.log(`job:`,job.data);
+    const data=JSON.parse(job.data);
+    /*
+    path:data.path,
+    read the data from path,
+    chunk the pdf,
+    call the openai embedding moel from for every chunk,
+    store the chunk in qdrant db
+    */
+
+    const loader = new PDFLoader(data.path);
+    const docs = await loader.load();
+    
+
+
+    
+    const embeddings = new OpenAIEmbeddings({
+  model: "text-embedding-3-small",
+  apiKey: process.env.OPENAI_API_KEY,
+});
+    const vectorStore=await QdrantVectorStore.fromExistingCollection(
+      embeddings,
+      {
+        url:'http://localhost:6333',
+        collectionName:'langchain-testing',
+      }
+    );
+    await vectorStore.addDocuments(docs);
+    console.log('all docs are added to vector store')
+
+  },
+  {concurrency:100 ,connection: {
+    host:'localhost',
+    port:'6379',
+  }}
+
+);
+
